@@ -88,8 +88,9 @@ def build_uk():
         if not name:
             continue
         o = orgs[name]
-        if row["Town/City"].strip():
-            o[0].add(row["Town/City"].strip().title())
+        town = row["Town/City"].strip(" ,")  # some rows say "London,"
+        if town:
+            o[0].add(town.title())
         o[1].add(row["Route"].strip())
         o[2].update(ratings(row["Type & Rating"]))
     routes = sorted({r for _, r, _ in orgs.values() for r in r})  # 18 names, sent once as indexes
