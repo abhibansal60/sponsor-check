@@ -34,6 +34,7 @@ const data = { built: "2026-12-10", uk_date: "2026-12-09", us_year: 2025, ...lis
   // Only filler words: nothing was searched, so no "not on the register" answer.
   assert.deepStrictEqual(await search("Ltd"), []);
   assert.doesNotMatch(await page.textContent("#status") + await page.textContent("#out"), /not on the register|no H-1B/i);
+  assert.match(await page.textContent("#status"), /nothing to search for/i);
 
   assert.deepStrictEqual(errors, []);
   await browser.close();
