@@ -36,7 +36,7 @@ Glean:
 
 `--json` prints the same as JSON. The first lookup downloads the UK register (about 11 MB, 5 seconds), and lookups rebuild it once it is more than 2 days old. `python3 sponsor_check.py build` forces a rebuild.
 
-Matching ignores case, accents, punctuation, spaces and filler words such as Ltd, Inc, AG and UK, then matches whole words from the start of the legal name: "Palantir" finds Palantir UK Limited and Palantir Technologies UK Limited, "J.P. Morgan" finds JPMorgan Chase, but "Anthropic" doesn't find a philanthropic trust. A trading name after "t/a", "trading as" or "dba" is searchable too, so "Deliveroo" finds Roofoods Ltd t/a Deliveroo; legal-name matches are listed first. Always check that the legal name is the company you mean.
+Matching spells out letters such as ø and ß ("Ørsted" finds Orsted Power), ignores case, accents, punctuation, spaces and filler words such as Ltd, Inc, AG and UK, then matches whole words from the start of the legal name: "Palantir" finds Palantir UK Limited and Palantir Technologies UK Limited, "J.P. Morgan" finds JPMorgan Chase, but "Anthropic" doesn't find a philanthropic trust. A trading name after "t/a", "trading as" or "dba" is searchable too, so "Deliveroo" finds Roofoods Ltd t/a Deliveroo; legal-name matches are listed first. Always check that the legal name is the company you mean.
 
 ## What the data means
 
@@ -53,7 +53,12 @@ python3 sponsor_check.py build             # site/data.json
 python3 -m http.server -d site 8000        # web page at http://localhost:8000
 ```
 
-`.github/workflows/pages.yml` runs the tests, rebuilds the data every day and deploys `site/` to GitHub Pages. The web page uses the same filler-word list as the CLI, shipped inside `data.json`.
+`.github/workflows/pages.yml` runs the tests, rebuilds the data every day and deploys `site/` to GitHub Pages. The web page uses the same filler-word list and letter table as the CLI, shipped inside `data.json`.
+
+```bash
+npm i -g playwright@1.63.0 && playwright install chromium   # once
+NODE_PATH=$(npm root -g) node test_page.cjs                 # web page checks in headless Chromium
+```
 
 ## License
 

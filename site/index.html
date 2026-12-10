@@ -47,11 +47,11 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-let D, drop, ukKeys, usKeys;
+let D, drop, fold, foldRe, ukKeys, usKeys;
 
-// Same rules as norm(), keys(), hit() and lookup() in sponsor_check.py; the word list comes from data.json.
+// Same rules as norm(), keys(), hit() and lookup() in sponsor_check.py; the word list and letter table come from data.json.
 const TRADING_AS = /\b(?:t\/as?|trading\s+as|d\/b\/a|d\.b\.a\.?|dba)(?!\w)/i;
-const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/\p{Mn}/gu, "").replace(/['\u2019]/g, "").replace(/&/g, " and ")
+const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/\p{Mn}/gu, "").replace(foldRe, (c) => fold[c]).replace(/['\u2019]/g, "").replace(/&/g, " and ")
   .replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w && !drop.has(w));
 const keys = (name) => { const parts = name.split(TRADING_AS); return [norm(name), ...(parts.length > 1 && parts[0].trim() ? parts.map(norm) : [])]; };
 const hit = (qj, n) => {
@@ -106,6 +106,8 @@ let t; $("q").addEventListener("input", () => { clearTimeout(t); t = setTimeout(
 
 fetch("data.json").then((r) => r.json()).then((data) => {
   D = data; drop = new Set(D.drop);
+  fold = D.fold || {}; // a data.json cached from before the letter table: fold nothing rather than fail
+  foldRe = new RegExp(`[${Object.keys(fold).join("")}]`, "g");
   ukKeys = D.uk.map((r) => keys(r[0])); usKeys = D.us.map((r) => keys(r[0]));
   $("dates").textContent = `UK register dated ${D.uk_date}; US data is fiscal year ${D.us_year}.`;
   $("status").textContent = `${D.uk.length.toLocaleString()} UK sponsors and ${D.us.length.toLocaleString()} US employers loaded.`;
