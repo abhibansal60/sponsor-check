@@ -31,6 +31,10 @@ const data = { built: "2026-12-10", uk_date: "2026-12-09", us_year: 2025, ...lis
   assert.deepStrictEqual(await search("Ǿrsted"), ["Orsted Power (UK) Limited", "ORSTED NORTH AMERICA INC"]);
   assert.deepStrictEqual(await search("Æon"), []);
 
+  // A pasted job link must wrap, not push the page sideways on a phone.
+  await search("https://boards.greenhouse.io/thoughtmachine/jobs/5512345");
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+
   // Only filler words: nothing was searched, so no "not on the register" answer.
   assert.deepStrictEqual(await search("Ltd"), []);
   assert.doesNotMatch(await page.textContent("#status") + await page.textContent("#out"), /not on the register|no H-1B/i);

@@ -80,4 +80,13 @@ for export in (H, H.replace("Fiscal Year   ", "Fiscal Year"), H + "2026,ACME INC
     except SystemExit:
         pass
 assert len(list(csv.reader(open(sc.US_SNAPSHOT, newline="")))) == 3  # untouched
+
+# build_uk on a tiny register: towns lose the stray commas some rows carry ("London,").
+REG = ('"Organisation Name","Town/City","County","Type & Rating","Route"\n'
+       '"Bloomberg LP","London,","","Worker (A rating)","Skilled Worker"\n'
+       '"Bloomberg LP","London","","Worker (A rating)","Global Business Mobility: Senior or Specialist Worker"\n')
+sc.fetch = lambda url: (REG if url.endswith(".csv") else
+                        '<a href="https://assets.publishing.service.gov.uk/media/x/Register_-_2026-12-09.csv">')
+assert sc.build_uk() == ([["Bloomberg LP", "London", [0, 1], "A"]],
+                         ["Global Business Mobility: Senior or Specialist Worker", "Skilled Worker"], "2026-12-09")
 print("ok")
