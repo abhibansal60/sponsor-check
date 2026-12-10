@@ -181,6 +181,8 @@ def lookup(query, data=None):
 
 def report(res):
     out = [f'{res["query"]}:']
+    if not norm(res["query"]):  # only filler words or punctuation: no answer either way
+        return out[0] + "\n  nothing to search for: words like Ltd and Inc are ignored, so type the company's name"
     if res["uk"]:
         for o in res["uk"]:
             out.append(f'  UK licensed sponsor ({o["rating"] or "no"} rating, register {res["uk_date"]}): '

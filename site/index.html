@@ -82,6 +82,9 @@ function render() {
   const query = $("q").value.trim();
   history.replaceState(null, "", query ? "?q=" + encodeURIComponent(query) : location.pathname);
   if (!query) { $("out").innerHTML = ""; $("status").textContent = ""; return; }
+  if (!norm(query).length) { // only filler words or punctuation: no answer either way
+    $("out").innerHTML = ""; $("status").textContent = "Nothing to search for: words like Ltd and Inc are ignored, so type the company's name."; return;
+  }
   const { uk, us } = search(query);
   // #status is the live region, so screen readers hear the outcome of each search. search() keeps 10 at most.
   const count = (n, thing) => (n === 10 ? "10 or more " : n + " ") + thing + (n === 1 ? "" : "s");

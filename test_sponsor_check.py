@@ -1,4 +1,4 @@
-from sponsor_check import lookup, matches, norm, ratings
+from sponsor_check import lookup, matches, norm, ratings, report
 
 assert norm("Databricks UK Limited") == ["databricks"]
 assert norm("AT&T Inc.") == ["at", "and", "t"]
@@ -52,6 +52,9 @@ data = {**data, "uk": data["uk"] + [["Lansia Limited T/A McDonalds", "Leeds", [0
                                     ["McDonald's Restaurants Limited", "London", [0], "A"]]}
 assert [o["name"] for o in lookup("McDonald's", data)["uk"]] == ["McDonald's Restaurants Limited", "Lansia Limited T/A McDonalds"]  # legal names first
 assert lookup("Vapi", data) == {"query": "Vapi", "uk_date": "2026-10-02", "us_year": 2023, "uk": [], "us": []}
+for q in ("Ltd", "!!!", ""):  # nothing left to search for: say so, don't claim the company isn't a sponsor
+    out = report(lookup(q, data))
+    assert "nothing to search for" in out and "not on the register" not in out and "no H-1B" not in out
 assert ratings("Worker (A rating)") == {"A"}
 assert ratings("Worker (A (Premium))") == {"A"}  # Google's row: showed " rating" before
 assert ratings("Temporary Worker (B rating)") == {"B"}
