@@ -29,12 +29,15 @@ STALE_DAYS = 2
 DROP = ["limited", "ltd", "llc", "llp", "lp", "inc", "incorporated", "plc", "pbc", "corp",
         "corporation", "co", "company", "the", "uk", "us", "usa", "gmbh", "ag", "sa", "bv", "nv", "pty"]
 _DROP = set(DROP)
+# Lowercase letters NFKD leaves whole, spelled as the register spells them ("Ørsted" -> "orsted"). Shipped in data.json too.
+FOLD = {"ß": "ss", "æ": "ae", "œ": "oe", "ø": "o", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i"}
+_FOLD = str.maketrans(FOLD)
 # "Roofoods Ltd t/a Deliveroo": the trading name after the marker is searchable on its own.
 TRADING_AS = re.compile(r"\b(?:t/as?|trading\s+as|d/b/a|d\.b\.a\.?|dba)(?!\w)", re.I)
 
 
 def norm(name):
-    s = unicodedata.normalize("NFKD", name.lower())
+    s = unicodedata.normalize("NFKD", name.lower().translate(_FOLD))
     s = "".join(c for c in s if unicodedata.category(c) != "Mn")  # Société -> societe
     words = re.sub(r"[^a-z0-9]+", " ", re.sub(r"['’]", "", s).replace("&", " and ")).split()
     return [w for w in words if w not in _DROP]
@@ -133,7 +136,7 @@ def build():
     uk, routes, uk_date = build_uk()
     us = build_us()
     data = {"built": str(date.today()), "uk_date": uk_date, "us_year": US_YEAR,
-            "drop": DROP, "routes": routes, "uk": uk, "us": us}
+            "drop": DROP, "fold": FOLD, "routes": routes, "uk": uk, "us": us}
     os.makedirs(os.path.dirname(DATA), exist_ok=True)
     tmp = f"{DATA}.{os.getpid()}"
     with open(tmp, "w") as f:
