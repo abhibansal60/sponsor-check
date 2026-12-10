@@ -28,6 +28,7 @@ const data = { built: "2026-12-10", uk_date: "2026-12-09", us_year: 2025, ...lis
   await page.waitForFunction(() => document.getElementById("status").textContent.includes("loaded"));
 
   assert.deepStrictEqual(await search("Ørsted"), ["Orsted Power (UK) Limited", "ORSTED NORTH AMERICA INC"]);
+  assert.deepStrictEqual(await search("Ǿrsted"), ["Orsted Power (UK) Limited", "ORSTED NORTH AMERICA INC"]);
   assert.deepStrictEqual(await search("Æon"), []);
 
   assert.deepStrictEqual(errors, []);

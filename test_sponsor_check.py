@@ -32,6 +32,7 @@ assert matches("Deliveroo", "Roofoods Ltd trading  as Deliveroo")
 assert not matches("Notion", "No Tional Ltd")
 # Letters NFKD can't split into base + accent are spelled out, as the register spells them
 assert matches("Ørsted", "Orsted Power (UK) Limited")
+assert matches("Ǿrsted", "Orsted Power (UK) Limited")  # Ǿ splits into Ø + accent
 assert matches("Straße", "Strasse Consulting Ltd")
 assert matches("Łódź", "Lodz Foods Ltd")
 assert not matches("Æon", "On Running UK Ltd")

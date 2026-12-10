@@ -37,8 +37,8 @@ TRADING_AS = re.compile(r"\b(?:t/as?|trading\s+as|d/b/a|d\.b\.a\.?|dba)(?!\w)", 
 
 
 def norm(name):
-    s = unicodedata.normalize("NFKD", name.lower().translate(_FOLD))
-    s = "".join(c for c in s if unicodedata.category(c) != "Mn")  # Société -> societe
+    s = unicodedata.normalize("NFKD", name.lower())
+    s = "".join(c for c in s if unicodedata.category(c) != "Mn").translate(_FOLD)  # Société -> societe, Ǿ -> ø -> o
     words = re.sub(r"[^a-z0-9]+", " ", re.sub(r"['’]", "", s).replace("&", " and ")).split()
     return [w for w in words if w not in _DROP]
 
