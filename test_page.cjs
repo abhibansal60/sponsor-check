@@ -33,7 +33,7 @@ const data = { built: "2026-12-10", uk_date: "2026-12-09", us_year: 2025, ...lis
 
   // A pasted job link must wrap, not push the page sideways on a phone.
   await search("https://boards.greenhouse.io/thoughtmachine/jobs/5512345");
-  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+  assert.strictEqual(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
 
   assert.deepStrictEqual(errors, []);
   await browser.close();
