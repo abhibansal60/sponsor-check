@@ -25,6 +25,8 @@
   li { padding: .45rem 0; border-top: 1px solid var(--line); }
   li:first-child { border-top: 0; }
   .name { font-weight: 600; }
+  button.more { max-width: 100%; min-height: 44px; font: inherit; font-size: .9rem; margin-top: .5rem; padding: .4rem .8rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--bg); color: var(--fg); cursor: pointer; }
+  li:focus-visible, button.more:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
   .meta { color: var(--muted); font-size: .9rem; }
   .note { color: var(--muted); font-size: .9rem; margin: .5rem 0 0; }
   footer { color: var(--muted); font-size: .85rem; margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1rem; }
@@ -72,9 +74,34 @@ function search(query) {
     const hits = []; // a plain loop: no 155k throwaway pairs on every keystroke
     for (let i = 0; i < rows.length; i++) if (keyed[i].some((k) => hit(qj, k))) hits.push([rows[i], keyed[i]]);
     return hits.map((h) => [h[0], rank(h)]).sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1] || a[1][2] - b[1][2])
-      .slice(0, 10).map(([r]) => r);
+      .map(([r]) => r);
   };
   return { uk: pick(D.uk, ukKeys), us: pick(D.us, usKeys) };
+}
+
+// Show the first 10 matches per country, then more on request, so a broad query never puts thousands of rows in the page.
+const FIRST = 10, MORE = 50;
+const ITEM = {
+  uk: ([n, town, routes, rating]) =>
+    `<li tabindex="-1"><div class="name">${esc(n)}</div><div class="meta">${esc(town || "Town not listed")} · ${esc(rating)} rating · ${esc(routes.map((i) => D.routes[i]).join(", "))}</div></li>`,
+  us: ([n, approvals, place]) =>
+    `<li tabindex="-1"><div class="name">${esc(n)}</div><div class="meta">${approvals} H-1B approval${approvals === 1 ? "" : "s"} in FY${D.us_year}${place ? " · " + esc(place) : ""}</div></li>`,
+};
+const THING = { uk: "licensed sponsor", us: "H-1B employer" };
+function showMatches(country, rows) {
+  if (!rows.length) return;
+  const list = $(country + "-list"), button = $(country + "-more");
+  function append(size) {
+    const start = list.children.length;
+    list.insertAdjacentHTML("beforeend", rows.slice(start, start + size).map(ITEM[country]).join(""));
+    const left = rows.length - list.children.length, k = Math.min(MORE, left);
+    if (left) button.textContent = `Show ${k} more ${THING[country]}${k === 1 ? "" : "s"}${left > k ? " (" + left.toLocaleString() + " not shown)" : ""}`;
+    else button.remove();
+    return list.children[start];
+  }
+  append(FIRST);
+  // Move focus where reading continues, including when the last click removes the button.
+  button.onclick = () => append(MORE).focus();
 }
 
 function render() {
@@ -86,20 +113,19 @@ function render() {
     $("out").innerHTML = ""; $("status").textContent = "Nothing to search for: words like Ltd and Inc are ignored, so type the company's name."; return;
   }
   const { uk, us } = search(query);
-  // #status is the live region, so screen readers hear the outcome of each search. search() keeps 10 at most.
-  const count = (n, thing) => (n === 10 ? "10 or more " : n + " ") + thing + (n === 1 ? "" : "s");
-  $("status").textContent = `UK: ${uk.length ? count(uk.length, "licensed sponsor") : "not on the register"}. `
-    + `US: ${us.length ? count(us.length, "H-1B employer") : "no H-1B approvals found"}.`;
-  const ukList = uk.map(([n, town, routes, rating]) =>
-    `<li><div class="name">${esc(n)}</div><div class="meta">${esc(town || "Town not listed")} · ${esc(rating)} rating · ${esc(routes.map((i) => D.routes[i]).join(", "))}</div></li>`).join("");
-  const usList = us.map(([n, approvals, place]) =>
-    `<li><div class="name">${esc(n)}</div><div class="meta">${approvals} H-1B approval${approvals === 1 ? "" : "s"} in FY${D.us_year}${place ? " · " + esc(place) : ""}</div></li>`).join("");
+  // #status is the live region, so screen readers hear the outcome of each search.
+  const count = (n, thing) => n.toLocaleString() + " " + thing + (n === 1 ? "" : "s");
+  $("status").textContent = `UK: ${uk.length ? count(uk.length, THING.uk) : "not on the register"}. `
+    + `US: ${us.length ? count(us.length, THING.us) : "no H-1B approvals found"}.`;
+  const list = (c) => `<ul id="${c}-list"></ul><button type="button" class="more" id="${c}-more" data-c="${c}"></button>`;
   $("out").innerHTML = `
     <section><h2>United Kingdom <span class="v ${uk.length ? "yes" : "no"}">${uk.length ? "Licensed sponsor" : "Not on the register"}</span></h2>
-      ${uk.length ? `<ul>${ukList}</ul>` : `<p class="note">No licensed sponsor matches “${esc(query)}”. Try the company's legal name, for example “Acme UK Ltd”.</p>`}
+      ${uk.length ? list("uk") : `<p class="note">No licensed sponsor matches “${esc(query)}”. Try the company's legal name, for example “Acme UK Ltd”.</p>`}
       ${uk.length ? `<p class="note">Check that the legal name is the company you mean.</p>` : ""}</section>
     <section><h2>United States <span class="v ${us.length ? "yes" : "no"}">${us.length ? "Sponsored H-1Bs" : "No H-1B approvals found"}</span></h2>
-      ${us.length ? `<ul>${usList}</ul>` : `<p class="note">No H-1B approvals in FY${D.us_year}. Companies founded or hiring abroad since then may sponsor now.</p>`}</section>`;
+      ${us.length ? list("us") : `<p class="note">No H-1B approvals in FY${D.us_year}. Companies founded or hiring abroad since then may sponsor now.</p>`}</section>`;
+  showMatches("uk", uk);
+  showMatches("us", us);
 }
 
 // Listen from the start, so text typed while data.json (~9 MB) loads is searched once it arrives.
